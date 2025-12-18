@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FarmCredit India - Farmer Credit Platform</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>FarmCredit India</h1>
+        <p>Easy credit for fertilizers and pesticides. Repay in 20 days or auto-pay kicks in! <button id="langToggle">Switch to Hindi</button></p>
+    </header>
+    
+    <nav>
+        <button onclick="showSection('home')">Home</button>
+        <button onclick="showSection('shopkeeper')">Shopkeeper Portal</button>
+        <button onclick="showSection('farmer')">Farmer Portal</button>
+        <button onclick="showSection('dashboard')">Dashboard</button>
+    </nav>
+    
+    <section id="home" class="section">
+        <h2>Welcome to FarmCredit India</h2>
+        <p>Helping farmers buy fertilizers and pesticides on credit. Shopkeepers verify bank accounts and PAN cards, set up auto-pay, and farmers repay within 20 days.</p>
+        <img src="https://via.placeholder.com/600x200?text=Farmer+Credit+Platform" alt="Farmers in field" style="width:100%; max-width:600px;">
+    </section>
+    
+    <section id="shopkeeper" class="section">
+        <h2>Shopkeeper: Manage Products & Credits</h2>
+        <div id="productList">
+            <h3>Available Products</h3>
+            <ul id="products"></ul>
+        </div>
+        <form id="shopForm">
+            <label>Farmer Name: <input type="text" id="farmerName" required></label>
+            <label>Select Product: <select id="product" required></select></label>
+            <label>Amount (₹): <input type="number" id="amount" required></label>
+            <button type="submit">Submit Credit Request</button>
+        </form>
+        <p id="shopMessage"></p>
+    </section>
+    
+    <section id="farmer" class="section">
+        <h2>Farmer: Register & Set Up Credit</h2>
+        <form id="registerForm">
+            <label>Name: <input type="text" id="userName" required></label>
+            <label>Bank Account Number: <input type="text" id="bankAccount" required></label>
+            <label>PAN Card Number: <input type="text" id="panCard" required></label>
+            <button type="submit">Register</button>
+        </form>
+        <form id="creditForm" style="display:none;">
+            <label>Amount to Borrow (₹): <input type="number" id="borrowAmount" required></label>
+            <button type="submit">Set Up Auto-Pay</button>
+        </form>
+        <p id="farmerMessage"></p>
+        <div id="timer" style="display:none;">
+            <p>Repay within 20 days or auto-pay will deduct ₹<span id="deductAmount"></span>.</p>
+            <div class="progress-bar">
+                <div id="progress" class="progress-fill"></div>
+            </div>
+            <p>Days left: <span id="daysLeft">20</span></p>
+            <button onclick="repay()">Repay Now</button>
+        </div>
+    </section>
+    
+    <section id="dashboard" class="section">
+        <h2>Dashboard: Track Credits & Repayments</h2>
+        <div id="creditHistory"></div>
+    </section>
+    
+    <script src="script.js"></script>
+</body>
+</html>
+body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f4; color: #333; transition: all 0.3s; }
+header { text-align: center; background: linear-gradient(to right, #4CAF50, #2E8B57); color: white; padding: 20px; }
+nav { text-align: center; margin: 20px; }
+button { padding: 10px; margin: 5px; background: #4CAF50; color: white; border: none; cursor: pointer; border-radius: 5px; }
+button:hover { background: #45a049; }
+.section { display: none; padding: 20px; border: 1px solid #ddd; margin: 20px auto; max-width: 800px; background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+#home { display: block; }
+form { display: flex; flex-direction: column; }
+label { margin: 10px 0; font-weight: bold; }
+input, select { padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; }
+ul { list-style-type: none; padding: 0; }
+li { background: #e9f7e9; padding: 10px; margin: 5px 0; border-radius: 4px; }
+.progress-bar { width: 100%; background: #ddd; height: 20px; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+.progress-fill { height: 100%; background: #4CAF50; width: 100%; transition: width 1s; }
+.hindi { font-family: 'Noto Sans Devanagari', sans-serif; }
+@media (max-width: 600px) { .section { margin: 10px; padding: 15px; } nav { flex-wrap: wrap; } }
+let isHindi = false;
+let timerInterval;
+let users = JSON.parse(localStorage.getItem('users')) || [];
+let credits = JSON.parse(localStorage.getItem('credits')) || [];
+let products = ['Urea Fertilizer - ₹500', 'Pesticide Spray - ₹300', 'Organic Manure - ₹200'];
+
+function showSection(section) {
+    document.querySelectorAll('.section').forEach(sec => sec.style.display = 'none');
+    document.getElementById(section).style.display = 'block';
+    if (section === 'dashboard') updateDashboard();
+    if (section === 'shopkeeper') loadProducts();
+}
+
+function loadProducts() {
+    const productSelect = document.getElementById('product');
+    productSelect.innerHTML = '';
+    products.forEach(prod => {
+        const option = document.createElement('option');
+        option.value = prod.split(' - ')[0];
+        option.textContent = prod;
+        productSelect.appendChild(option);
+    });
+    const productList = document.getElementById('products');
+    productList.innerHTML = '';
+    products.forEach(prod => {
+        const li = document.createElement('li');
+        li.textContent = prod;
+        productList.appendChild(li);
+    });
+}
+
+document.getElementById('langToggle').addEventListener('click', function() {
+    isHindi = !isHindi;
+    document.body.classList.toggle('hindi');
+    this.textContent = isHindi ? 'Switch to English' : 'Switch to Hindi';
+    document.querySelector('h1').textContent = isHindi ? 'फार्मक्रेडिट इंडिया' : 'FarmCredit India';
+    document.querySelector('p').innerHTML = isHindi ? 'उर्वरकों और कीटनाशकों के लिए आसान क्रेडिट। 20 दिनों में वापस करें या ऑटो-पे शुरू हो जाएगा! <button id="langToggle">Switch to English</button>' : 'Easy credit for fertilizers and pesticides. Repay in 20 days or auto-pay kicks in! <button id="langToggle">Switch to Hindi</button>';
+});
+
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const name = document.getElementById('userName').value;
+    const bank = document.getElementById('bankAccount').value;
+    const pan = document.getElementById('panCard').value;
+    users.push({ name, bank, pan });
+    localStorage.setItem('users', JSON.stringify(users));
+    document.getElementById('farmerMessage').textContent = 'Registration successful! Now set up credit.';
+    document.getElementById('creditForm').style.display = 'block';
+});
+
+document.getElementById('creditForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const amount = document.getElementById('borrowAmount').value;
+    credits.push({ amount, status: 'active', daysLeft: 20 });
+    localStorage.setItem('credits', JSON.stringify(credits));
+    document.getElementById('farmerMessage').textContent = `Auto-pay set up for ₹${amount}.`;
+    document.getElementById('deductAmount').textContent = amount;
+    document.getElementById('timer').style.display = 'block';
+    startTimer();
+});
+
+document.getElementById('shopForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const farmerName = document.getElementById('farmerName').value;
+    const product = document.getElementById('product').value;
+    const amount = document.getElementById('amount').value;
+    credits.push({ farmer: farmerName, product, amount, status: 'requested' });
+    localStorage.setItem('credits', JSON.stringify(credits));
+    document.getElementById('shopMessage').textContent = `Credit request for ${farmerName} - ${product} (₹${amount}) submitted.`;
+    alert('Notification: New credit request sent!');
+});
+
+function startTimer() {
+    let days = 20;
+    const progressBar = document.getElementById('progress');
+    timerInterval = setInterval(() => {
+        document.getElementById('daysLeft').textContent = days;
+        progressBar.style.width = `${(days / 20) * 100}%`;
+        days--;
+        if (days < 0) {
+            clearInterval(timerInterval);
+            alert('Auto-pay activated! ₹' + document.getElementById('deductAmount').textContent + ' deducted. Notification sent!');
+            document.getElementById('timer').style.display = 'none';
+            credits[credits.length - 1].status = 'deducted';
+            localStorage.setItem('credits', JSON.stringify(credits));
+        }
+    }, 86400000); // 1 day; change to 1000 for quick demo
+}
+
+function repay() {
+    clearInterval(timerInterval);
+    alert('Repayment successful! Auto-pay deleted. Notification sent!');
+    document.getElementById('timer').style.display = 'none';
+    credits[credits.length - 1].status = 'repaid';
+    localStorage.setItem('credits', JSON.stringify(credits));
+}
+
+function updateDashboard() {
+    const history = document.getElementById('creditHistory');
+    history.innerHTML = '<h3>Credit History</h3>';
+    credits.forEach(credit => {
+        const div = document.createElement('div');
+        div.textContent = `Farmer: ${credit.farmer || 'N/A'}, Product: ${credit.product || 'N/A'}, Amount: ₹${credit.amount}, Status: ${credit.status}`;
+        history.appendChild(div);
+    });
+}
+
+loadProducts();
